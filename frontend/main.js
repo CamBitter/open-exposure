@@ -31,14 +31,19 @@ function rasterStyle(tiles, attribution, maxzoom) {
 }
 
 const BASEMAPS = {
-  streets: { name: "Streets", style: "https://tiles.openfreemap.org/styles/liberty" },
+  streets: {
+    name: "Streets",
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    thumb: "https://tile.openstreetmap.org/12/1235/1488.png",
+  },
   topo: {
-    name: "Topo (contours)",
+    name: "Topo",
     style: rasterStyle(
       "https://tile.opentopomap.org/{z}/{x}/{y}.png",
       "© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)",
       17,
     ),
+    thumb: "https://tile.opentopomap.org/12/1235/1488.png",
   },
   satellite: {
     name: "Satellite",
@@ -47,6 +52,8 @@ const BASEMAPS = {
       "Imagery © Esri, Maxar, Earthstar Geographics",
       19,
     ),
+    // Esri's URLs put y before x, so the numbers look swapped.
+    thumb: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/12/1488/1235",
   },
 };
 
@@ -61,9 +68,7 @@ const LAYERS = [
   { id: "runout_alpha_extreme", name: "Runout reach (infrequent)", chip: "linear-gradient(90deg,#2b83ba,#f1f9bb,#dd3227)", on: false },
   { id: "forest_canopy", name: "Forest canopy", chip: "linear-gradient(90deg,#f7fcb9,#41ab5d,#004529)", on: false },
 ];
-for (const layer of LAYERS) layer.opacity = 0.7;
-
-const state = { region: "presidentials", basemap: "streets" };
+const state = { region: "presidentials", basemap: "topo", opacity: 0.7 };
 
 // ---- The map -------------------------------------------------------------------
 
@@ -73,12 +78,18 @@ const map = new maplibregl.Map({
   center: REGIONS[state.region].center,
   zoom: REGIONS[state.region].zoom,
   hash: true, // keep the map position in the URL, so a view can be bookmarked
+  maxPitch: 85, // allow tilting nearly to the horizon (default 60)
 });
 map.addControl(new maplibregl.NavigationControl());
 map.addControl(new maplibregl.ScaleControl());
+map.addControl(new maplibregl.TerrainControl({ source: "terrain", exaggeration: 1 })); // 3D on/off button
 
 // Add our layers on top of whatever basemap is loaded. Runs again after every basemap switch.
 function addOverlays() {
+  // Elevation tiles for 3D (free, 10 m in the US). TerrainControl bends the map over this.
+  map.addSource("terrain", { type: "raster-dem", url: "https://tiles.mapterhorn.com/tilejson.json" });
+  if (state.terrain) map.setTerrain(state.terrain);
+
   for (const layer of [...LAYERS].reverse()) {
     map.addSource(layer.id, {
       type: "raster",
@@ -90,7 +101,7 @@ function addOverlays() {
       type: "raster",
       source: layer.id,
       layout: { visibility: layer.on ? "visible" : "none" },
-      paint: { "raster-opacity": layer.opacity, "raster-resampling": "nearest" }, // crisp pixels
+      paint: { "raster-opacity": state.opacity, "raster-resampling": "nearest" }, // crisp pixels
     });
   }
 }
@@ -98,6 +109,7 @@ map.on("style.load", addOverlays);
 
 // Switching basemap = load the new basemap style; "style.load" then re-adds our layers.
 function reload() {
+  state.terrain = map.getTerrain(); // setStyle forgets 3D, so remember it (null = flat)
   map.setStyle(BASEMAPS[state.basemap].style);
 }
 
@@ -112,32 +124,85 @@ regionSelect.addEventListener("change", () => {
   map.flyTo({ center: REGIONS[state.region].center, zoom: REGIONS[state.region].zoom });
 });
 
-const basemapBox = document.getElementById("basemaps");
-for (const [key, basemap] of Object.entries(BASEMAPS)) {
-  const label = document.createElement("label");
-  label.innerHTML = `<input type="radio" name="basemap" ${key === state.basemap ? "checked" : ""}> ${basemap.name}`;
-  label.querySelector("input").addEventListener("change", () => {
-    state.basemap = key;
-    reload();
-  });
-  basemapBox.append(label);
-}
-
 const layerBox = document.getElementById("layers");
 for (const layer of LAYERS) {
   const div = document.createElement("div");
   div.className = "layer";
   div.innerHTML = `
     <label><input type="checkbox" ${layer.on ? "checked" : ""}>
-      <span class="chip" style="background:${layer.chip}"></span> ${layer.name}</label>
-    <input type="range" min="0" max="1" step="0.05" value="${layer.opacity}">`;
+      <span class="chip" style="background:${layer.chip}"></span> ${layer.name}</label>`;
   div.querySelector("[type=checkbox]").addEventListener("change", (e) => {
     layer.on = e.target.checked;
     map.setLayoutProperty(layer.id, "visibility", layer.on ? "visible" : "none");
   });
-  div.querySelector("[type=range]").addEventListener("input", (e) => {
-    layer.opacity = Number(e.target.value);
-    map.setPaintProperty(layer.id, "raster-opacity", layer.opacity);
-  });
   layerBox.append(div);
 }
+
+// One opacity slider for all our layers. "input" fires continuously while dragging.
+document.getElementById("opacity").addEventListener("input", (e) => {
+  state.opacity = Number(e.target.value);
+  for (const layer of LAYERS) map.setPaintProperty(layer.id, "raster-opacity", state.opacity);
+});
+
+// ---- Basemap switcher (bottom right): one square for each basemap that isn't showing ----
+
+const basemapBox = document.getElementById("basemaps");
+
+function drawBasemapButtons() {
+  basemapBox.innerHTML = ""; // remove the old buttons
+  for (const [key, basemap] of Object.entries(BASEMAPS)) {
+    if (key === state.basemap) continue; // skip the one already on the map
+    const button = document.createElement("button");
+    button.style.backgroundImage = `url(${basemap.thumb})`;
+    button.innerHTML = `<span>${basemap.name}</span>`;
+    button.addEventListener("click", () => {
+      state.basemap = key;
+      reload();
+      drawBasemapButtons(); // which basemaps count as "other" just changed
+    });
+    basemapBox.append(button);
+  }
+}
+drawBasemapButtons();
+
+// ---- Orbit: slowly circle the camera around the map centre (after a 3D search) ----
+
+let orbiting = false; // is the camera currently circling?
+let lastTime = 0; // time of the previous frame, in ms
+
+function orbit(time) {
+  if (!orbiting) return; // stopped: don't ask for another frame, so the loop ends
+  if (lastTime) map.setBearing(map.getBearing() + (time - lastTime) * 0.006); // 0.006°/ms = 6°/s
+  lastTime = time;
+  requestAnimationFrame(orbit); // run orbit again just before the next screen redraw
+}
+
+function startOrbit() {
+  orbiting = true;
+  lastTime = 0; // the first frame only records the time
+  requestAnimationFrame(orbit);
+}
+
+// Stop circling as soon as the user grabs, scrolls or touches the map.
+for (const event of ["mousedown", "wheel", "touchstart"]) {
+  map.on(event, () => (orbiting = false));
+}
+
+// ---- Search (OpenStreetMap's free Nominatim geocoder) ----
+
+document.getElementById("search").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  orbiting = false; // stop any orbit left over from a previous search
+  const text = document.getElementById("search-text").value;
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(text)}`;
+  const results = await (await fetch(url)).json();
+
+  if (results.length == 0) {
+    return alert("No place found. ");
+  }
+
+  const center = [Number(results[0].lon), Number(results[0].lat)];
+  const in3d = map.getTerrain() !== null; // is 3D switched on?
+  map.flyTo({ center, zoom: 13.5, pitch: in3d ? 60 : 0, bearing: in3d ? -20 : 0 });
+  if (in3d) map.once("moveend", startOrbit); // when the flight ends, start circling
+});
