@@ -15,3 +15,5 @@ CLAUDE.md
 
 # Generated map tiles (made by compute/publish.py)
 frontend/public/tiles/
+node_modules/
+dist/
