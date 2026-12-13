@@ -12,3 +12,6 @@ data/
 
 # Claude Code instructions (private)
 CLAUDE.md
+
+# Generated map tiles (made by compute/publish.py)
+frontend/public/tiles/
