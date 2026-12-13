@@ -17,3 +17,8 @@ CLAUDE.md
 frontend/public/tiles/
 node_modules/
 dist/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
