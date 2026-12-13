@@ -7,6 +7,29 @@
   </head>
   <body>
     <div id="map"></div>
+
+    <aside id="panel">
+      <h1>open-exposure</h1>
+      <p class="sub">Avalanche terrain from AutoATES. Not a forecast: always check the local avalanche bulletin.</p>
+
+      <h2>Region</h2>
+      <select id="region"></select>
+
+      <h2>Basemap</h2>
+      <div id="basemaps"></div>
+
+      <h2>Layers</h2>
+      <div id="layers"></div>
+
+      <h2>ATES terrain rating</h2>
+      <ul class="legend">
+        <li><span style="background: #90ef98"></span>1 Simple</li>
+        <li><span style="background: #00adff"></span>2 Challenging</li>
+        <li><span style="background: #f15393"></span>3 Complex</li>
+        <li><span style="background: #b400ff"></span>4 Extreme</li>
+      </ul>
+    </aside>
+
     <script type="module" src="/main.js"></script>
   </body>
 </html>
