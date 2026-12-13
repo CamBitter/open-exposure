@@ -3,7 +3,7 @@
 Usage: uv run ingest.py
 Writes data/presidentials/inputs/
   dem.tif     USGS 3DEP elevation, 10 m, UTM 19N (server resamples its 1 m lidar for us)
-  canopy.tif  NLCD 2021 tree canopy cover, 0-100 %, 30 m (AutoATES aligns it to the DEM)
+  canopy.tif  NLCD 2021 tree canopy cover, 0-100 % (30 m source), on the same 10 m grid
 """
 import urllib.request
 from pathlib import Path
@@ -52,9 +52,17 @@ def main() -> None:
 
     raw = OUT / "canopy_raw.tif"
     download(canopy_url(), raw)
-    # NLCD marks 0 % as "nodata", but 0 % is open terrain: exactly where avalanches start.
-    # Copy it without a nodata value so AutoATES keeps those pixels.
-    gdal.Translate(str(OUT / "canopy.tif"), str(raw), noData="none")
+    # Put the canopy on exactly the DEM's grid (AutoATES only does this when given an outline).
+    warped = gdal.Warp("", str(raw), format="MEM", dstSRS="EPSG:26919", resampleAlg="near",
+                       outputBounds=(XMIN, YMIN, XMAX, YMAX), xRes=RES, yRes=RES)
+    # Write a plain copy: no colour table, and no nodata value. NLCD marks 0 % as "nodata",
+    # but 0 % is open terrain, exactly where avalanches start, so it must stay a real value.
+    out = gdal.GetDriverByName("GTiff").Create(
+        str(OUT / "canopy.tif"), warped.RasterXSize, warped.RasterYSize, 1, gdal.GDT_Byte)
+    out.SetGeoTransform(warped.GetGeoTransform())
+    out.SetProjection(warped.GetProjection())
+    out.GetRasterBand(1).WriteArray(warped.ReadAsArray())
+    out = None  # close = save
     raw.unlink()
     print("done:", OUT)
 
