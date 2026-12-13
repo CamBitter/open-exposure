@@ -59,7 +59,7 @@ const LAYERS = [
   { id: "runout_alpha_extreme", name: "Runout reach (infrequent)", chip: "linear-gradient(90deg,#2b83ba,#f1f9bb,#dd3227)", on: false },
   { id: "forest_canopy", name: "Forest canopy", chip: "linear-gradient(90deg,#f7fcb9,#41ab5d,#004529)", on: false },
 ];
-for (const layer of LAYERS) layer.opacity = 1;
+for (const layer of LAYERS) layer.opacity = 0.7;
 
 const state = { region: "presidentials", basemap: "streets" };
 
@@ -70,6 +70,7 @@ const map = new maplibregl.Map({
   style: BASEMAPS[state.basemap].style,
   center: REGIONS[state.region].center,
   zoom: REGIONS[state.region].zoom,
+  hash: true, // keep the map position in the URL, so a view can be bookmarked
 });
 map.addControl(new maplibregl.NavigationControl());
 map.addControl(new maplibregl.ScaleControl());
