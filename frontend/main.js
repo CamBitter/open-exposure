@@ -2,6 +2,11 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import "./style.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+
+// MapLibre parses vector tiles in a background worker and finds it next to its own file.
+// Vite moves that file during dev, so point MapLibre at the worker explicitly.
+maplibregl.setWorkerUrl(workerUrl);
 
 // Teach MapLibre to read "pmtiles://" URLs (one file, fetched in small pieces).
 const protocol = new Protocol();
