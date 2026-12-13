@@ -14,8 +14,10 @@ maplibregl.addProtocol("pmtiles", protocol.tile);
 
 // ---- What can be shown -------------------------------------------------------
 
+// Places to jump to. Every layer file holds all regions, so this is just a list of map positions.
 const REGIONS = {
   presidentials: { name: "Presidential Range, NH", center: [-71.3, 44.27], zoom: 12 },
+  colorado_i70: { name: "I-70 corridor, CO", center: [-105.9, 39.66], zoom: 11 },
   connaught: { name: "Connaught Creek, BC", center: [-117.56, 51.3], zoom: 12 },
 };
 
@@ -75,12 +77,12 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl());
 map.addControl(new maplibregl.ScaleControl());
 
-// Add our layers on top of whatever basemap is loaded. Runs again after every basemap/region switch.
+// Add our layers on top of whatever basemap is loaded. Runs again after every basemap switch.
 function addOverlays() {
   for (const layer of [...LAYERS].reverse()) {
     map.addSource(layer.id, {
       type: "raster",
-      url: `pmtiles://${location.origin}/tiles/${state.region}/${layer.id}.pmtiles`,
+      url: `pmtiles://${location.origin}/tiles/${layer.id}.pmtiles`,
       tileSize: 256,
     });
     map.addLayer({
@@ -94,7 +96,7 @@ function addOverlays() {
 }
 map.on("style.load", addOverlays);
 
-// Switching basemap or region = reload the basemap; "style.load" then re-adds our layers.
+// Switching basemap = load the new basemap style; "style.load" then re-adds our layers.
 function reload() {
   map.setStyle(BASEMAPS[state.basemap].style);
 }
@@ -107,8 +109,7 @@ for (const [key, region] of Object.entries(REGIONS)) {
 }
 regionSelect.addEventListener("change", () => {
   state.region = regionSelect.value;
-  reload();
-  map.jumpTo({ center: REGIONS[state.region].center, zoom: REGIONS[state.region].zoom });
+  map.flyTo({ center: REGIONS[state.region].center, zoom: REGIONS[state.region].zoom });
 });
 
 const basemapBox = document.getElementById("basemaps");

@@ -11,9 +11,9 @@ computed with [AutoATES v3.0](https://github.com/AutoATES/autoATES-v3.0-issw).
 ```bash
 # 1. Compute (Python, uv)
 cd compute
-uv run ingest.py                  # download elevation + tree canopy for the Presidentials
+uv run ingest.py presidentials    # download elevation + tree canopy (regions are listed in ingest.py)
 uv run main.py presidentials      # run AutoATES  → data/presidentials/
-uv run publish.py presidentials   # make map tiles → frontend/public/tiles/presidentials/
+uv run publish.py                 # all regions → one map-tile file per layer in frontend/public/tiles/
 
 # 2. View (Vite + MapLibre)
 cd ../frontend
