@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Downloaded inputs and outputs (too big for git)
+data/
+
+# macOS
+.DS_Store
+
+# Claude Code instructions (private)
+CLAUDE.md
