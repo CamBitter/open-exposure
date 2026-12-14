@@ -4,7 +4,7 @@
 
 const STEPS = [
   {
-    title: "open-exposure: avalanche terrain maps",
+    title: "Open Exposure: avalanche terrain maps",
     text: `See where avalanches can start, how far they can run, and how serious the terrain is.
       These layers come from <b>AutoATES</b>, an automated version of the terrain rating system
       avalanche professionals use, run over whole mountain ranges. Here's how it works.`,
