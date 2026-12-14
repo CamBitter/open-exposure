@@ -4,6 +4,7 @@ Usage: uv run publish.py
 Reads  data/<region>/rgb/<layer>_rgb.tif   (every region that has been run)
 Writes frontend/public/tiles/<layer>.pmtiles   (all regions together in one file)
 """
+import math
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -27,15 +28,24 @@ LAYERS = [
     "forest_canopy",
 ]
 
+# Most detailed zoom level, the same for every region so their tiles merge cleanly.
+# At zoom 14 a pixel is ~7-10 m on the ground, matching our 10 m AutoATES grid.
+MAX_ZOOM = 14
+# Web Mercator pixel size at MAX_ZOOM: the equator's length split into 2^zoom tiles of 256 px.
+EARTH_RADIUS = 6378137  # metres (the WGS84 radius Web Mercator uses)
+PIXEL_SIZE = 2 * math.pi * EARTH_RADIUS / (256 * 2**MAX_ZOOM)
+
 
 def to_mbtiles(src: Path, dst: Path) -> None:
     """One region's GeoTIFF -> PNG map tiles in an MBTiles file (a small SQLite database)."""
     # Reproject to Web Mercator. Nearest neighbour keeps class colours exact (no blending).
-    warped = gdal.Warp("", str(src), format="VRT", dstSRS="EPSG:3857", resampleAlg="near")
+    # Pixel size = PIXEL_SIZE makes GDAL tile it at exactly MAX_ZOOM.
+    warped = gdal.Warp("", str(src), format="VRT", dstSRS="EPSG:3857", resampleAlg="near",
+                       xRes=PIXEL_SIZE, yRes=PIXEL_SIZE)
     # Cut into PNG tiles (PNG keeps the transparent nodata area).
     ds = gdal.Translate(str(dst), warped, format="MBTiles", creationOptions=["TILE_FORMAT=PNG"])
-    # Lower zoom levels, so the layer still shows when zoomed out.
-    ds.BuildOverviews("NEAREST", [2, 4, 8, 16])
+    # Lower zoom levels (MAX_ZOOM-1 down to MAX_ZOOM-5), so the layer still shows when zoomed out.
+    ds.BuildOverviews("NEAREST", [2, 4, 8, 16, 32])
     ds = None  # close = flush to disk
 
 
