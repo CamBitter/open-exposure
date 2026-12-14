@@ -147,6 +147,16 @@ document.getElementById("opacity").addEventListener("input", (e) => {
   for (const layer of LAYERS) map.setPaintProperty(layer.id, "raster-opacity", state.opacity);
 });
 
+// ---- Phones: the sidebar folds away behind a "Layers" button (CSS hides it on big screens) ----
+
+const panel = document.getElementById("panel");
+const panelToggle = document.getElementById("panel-toggle");
+panelToggle.addEventListener("click", () => {
+  const open = panel.classList.toggle("open");
+  panelToggle.textContent = open ? "Close" : "Layers";
+  panelToggle.setAttribute("aria-expanded", open);
+});
+
 // ---- Basemap switcher (bottom right): one square for each basemap that isn't showing ----
 
 const basemapBox = document.getElementById("basemaps");
