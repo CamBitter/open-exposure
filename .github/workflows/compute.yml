@@ -1,0 +1,17 @@
+name: Compute
+
+on:
+  push:
+    branches: [main]
+    paths: ["compute/**", ".github/workflows/compute.yml"]
+  pull_request:
+    paths: ["compute/**", ".github/workflows/compute.yml"]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/ruff-action@v3   # installs and runs ruff check
+        with:
+          src: compute
