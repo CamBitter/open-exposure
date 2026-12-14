@@ -16,7 +16,7 @@ body,
 
 #search input {
   width: 100%;
-  box-sizing: border-box; /* width includes padding, so it doesn't overflow */
+  box-sizing: border-box;
   padding: 10px 14px;
   font-size: 15px;
   border: none;
@@ -111,7 +111,7 @@ label {
   border-radius: 0 0 6px 6px;
 }
 
-/* Small colour chip next to each layer name / legend entry. */
+/* Small colour chip next to each layer name / legend entry */
 .chip,
 .legend span {
   display: inline-block;

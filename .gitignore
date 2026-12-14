@@ -22,3 +22,5 @@ dist/
 .terraform/
 *.tfstate
 *.tfstate.*
+# Wrangler (Cloudflare CLI) local temp files
+.wrangler/

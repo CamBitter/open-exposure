@@ -18,10 +18,26 @@ import shutil
 import psutil
 
 from avaframe.com4FlowPy import com4FlowPy
+import avaframe.com4FlowPy.flowCore as fc
 from avaframe.in3Utils import cfgUtils
 from avaframe.runCom4FlowPy import checkOutputFilesFormat
 
 logger = logging.getLogger(__name__)
+
+# Our tweak: skip Flow-Py tiles that a crashed run already saved to temp/.
+# forestInt is the last file flowCore.run saves for a tile, so it marks a finished tile.
+_run_tile = fc.run
+
+
+def _run_tile_unless_saved(optTuple):
+    i, j, temp_dir = optTuple[0], optTuple[1], optTuple[3]["tempDir"]
+    if (temp_dir / f"res_forestInt_{i}_{j}.npy").exists():
+        logger.info(f"tile {i}_{j} already saved, skipping")
+        return
+    _run_tile(optTuple)
+
+
+fc.run = _run_tile_unless_saved
 
 # Default com4FlowPy outputs. The ATES step (v2.10 logic) needs zDelta,
 # routFluxSum and fpTravelAngleMax; cellCounts is kept for QA.
@@ -106,8 +122,14 @@ def run_flowpy(dem_path: Path, release_path: Path, scenario: str,
     # uid is derived from the full config; identical params -> identical uid.
     uid = cfgUtils.cfgHash(cfg)
     res_dir = work_dir / f"res_{uid}"
+    # Our tweak: reuse finished results with identical parameters (resume after a crash).
+    done = any(res_dir.glob("com4_*.tif"))
+    if done:
+        logger.info(f"Reusing finished results in {res_dir.name}")
+    elif any(res_dir.glob("temp/res_*.npy")):
+        logger.info(f"Resuming {scenario}: keeping saved tiles in {res_dir.name}")
     # Clean a stale results folder so com4FlowPy does not abort on "already exists".
-    if res_dir.exists():
+    elif res_dir.exists():
         logger.info(f"Removing stale results folder {res_dir.name}")
         shutil.rmtree(res_dir, ignore_errors=True)
     temp_dir = res_dir / "temp"
@@ -169,7 +191,8 @@ def run_flowpy(dem_path: Path, release_path: Path, scenario: str,
                 f"tileSize={cfgSetup['tileSize']}, outputs={cfgPath['outputFiles']}")
 
     try:
-        com4FlowPy.com4FlowPyMain(cfgPath, cfgSetup)
+        if not done:
+            com4FlowPy.com4FlowPyMain(cfgPath, cfgSetup)
     except Exception as exc:
         logger.error(f"❌ {scenario} runout failed: {exc}", exc_info=True)
         return {"status": "failed", "scenario": scenario}

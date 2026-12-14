@@ -24,10 +24,32 @@ npm run dev                       # open the printed localhost address
 `connaught` (Connaught Creek, BC) also works, using the AutoATES workshop data cloned
 next to this repo (`../issw2026-autoates-workshop`).
 
+## Deploy (AWS)
+
+The site is static: a private S3 bucket served through CloudFront (HTTPS).
+Needs the AWS CLI (logged in) and Terraform.
+
+```bash
+# 1. Infrastructure (once, or after changing infra/main.tf)
+cd infra
+terraform init
+terraform apply                   # prints the site url
+
+# 2. Upload the site + tiles
+cd ../frontend
+npm run build                     # dist/, including tiles/
+aws s3 sync dist/ s3://open-exposure-s3-bucket --delete
+
+# 3. Make CloudFront serve the new files now instead of its cached copies
+aws cloudfront create-invalidation --paths "/*" \
+  --distribution-id $(terraform -chdir=../infra output -raw distribution_id)
+```
+
 ## Layout
 
 - `compute/` downloads data, runs AutoATES and turns the results into PMTiles.
 - `frontend/` is the map: a sidebar for region, basemap (streets / topo / satellite) and layers.
+- `infra/` is Terraform for the S3 bucket and CloudFront.
 
 ## Credits
 

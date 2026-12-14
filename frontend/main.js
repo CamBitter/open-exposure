@@ -4,6 +4,9 @@ import { Protocol } from "pmtiles";
 import "./style.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
+// Dev: Vite serves local tiles. Prod: use tiles from R2 bucket
+const TILES = import.meta.env.DEV ? `${location.origin}/tiles` : "https://tiles.open-exposure.com";
+
 // MapLibre parses vector tiles in a background worker and finds it next to its own file.
 // Vite moves that file during dev, so point MapLibre at the worker explicitly.
 maplibregl.setWorkerUrl(workerUrl);
@@ -93,7 +96,7 @@ function addOverlays() {
   for (const layer of [...LAYERS].reverse()) {
     map.addSource(layer.id, {
       type: "raster",
-      url: `pmtiles://${location.origin}/tiles/${layer.id}.pmtiles`,
+      url: `pmtiles://${TILES}/${layer.id}.pmtiles`,
       tileSize: 256,
     });
     map.addLayer({

@@ -1,98 +1,75 @@
 terraform {
   required_providers {
-    aws = {
-      source = "hashicorp/aws"
+    cloudflare = {
+      source = "cloudflare/cloudflare"
     }
   }
 }
 
-provider "aws" {
-  region = "us-east-1"
-  default_tags {
-    tags = { project = "open-exposure" }
-  }
+# Reads the token from the CLOUDFLARE_API_TOKEN environment variable.
+provider "cloudflare" {}
+
+# Set with TF_VAR_account_id in ~/.zshrc
+variable "account_id" {
+    type = string
 }
 
-# Holds the built site + tiles. Private: only CloudFront will read it.
-resource "aws_s3_bucket" "site" {
-  bucket = "open-exposure-s3-bucket"
+locals {
+  domain     = "open-exposure.com"
 }
 
-# Belt and braces: block every way of making the bucket public.
-resource "aws_s3_bucket_public_access_block" "site" {
-  bucket                  = aws_s3_bucket.site.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+# The domain you bought (Cloudflare made this "zone" for it).
+data "cloudflare_zone" "site" {
+  filter = { name = local.domain }
 }
 
-# Lets CloudFront sign its requests to the private bucket.
-resource "aws_cloudfront_origin_access_control" "site" {
-  name                              = "open-exposure-oac"
-  origin_access_control_origin_type = "s3"
-  signing_behavior                  = "always"
-  signing_protocol                  = "sigv4"
+# Map tiles: tiles.open-exposure.com/<layer>.pmtiles
+resource "cloudflare_r2_bucket" "tiles" {
+  account_id = var.account_id
+  name       = "open-exposure-tiles"
 }
 
-# AWS's built-in policies, looked up by name.
-data "aws_cloudfront_cache_policy" "optimized" {
-  name = "Managed-CachingOptimized"
+resource "cloudflare_r2_custom_domain" "tiles" {
+  account_id  = var.account_id
+  bucket_name = cloudflare_r2_bucket.tiles.name
+  domain      = "tiles.${local.domain}"
+  zone_id     = data.cloudflare_zone.site.zone_id
+  enabled     = true
 }
 
-data "aws_cloudfront_response_headers_policy" "security" {
-  name = "Managed-SecurityHeadersPolicy"
-}
-
-resource "aws_cloudfront_distribution" "site" {
-  enabled             = true
-  default_root_object = "index.html"
-  price_class         = "PriceClass_100" # US/Canada/Europe edges only: cheapest
-
-  origin {
-    origin_id                = "s3"
-    domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.site.id
-  }
-
-  default_cache_behavior {
-    target_origin_id           = "s3"
-    viewer_protocol_policy     = "redirect-to-https"
-    allowed_methods            = ["GET", "HEAD"]
-    cached_methods             = ["GET", "HEAD"]
-    compress                   = true
-    cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
+# Let the site (a different address) read the tiles in pieces (range requests).
+resource "cloudflare_r2_bucket_cors" "tiles" {
+  account_id  = var.account_id
+  bucket_name = cloudflare_r2_bucket.tiles.name
+  rules = [{
+    allowed = {
+      methods = ["GET", "HEAD"]
+      origins = ["https://${local.domain}"]
+      headers = ["range", "if-match"]
     }
-  }
-
-  viewer_certificate {
-    cloudfront_default_certificate = true # free HTTPS on *.cloudfront.net
-  }
+    expose_headers  = ["etag"]
+    max_age_seconds = 3600
+  }]
 }
 
-# Only this CloudFront distribution may read the bucket.
-resource "aws_s3_bucket_policy" "site" {
-  bucket = aws_s3_bucket.site.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "cloudfront.amazonaws.com" }
-      Action    = "s3:GetObject"
-      Resource  = "${aws_s3_bucket.site.arn}/*"
-      Condition = {
-        StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.site.arn }
-      }
-    }]
-  })
+# The site itself: open-exposure.com
+resource "cloudflare_pages_project" "site" {
+  account_id        = var.account_id
+  name              = "open-exposure"
+  production_branch = "main"
 }
 
-output "url" {
-  value = "https://${aws_cloudfront_distribution.site.domain_name}"
+resource "cloudflare_pages_domain" "site" {
+  account_id   = var.account_id
+  project_name = cloudflare_pages_project.site.name
+  name         = local.domain
+}
+
+resource "cloudflare_dns_record" "site" {
+  zone_id = data.cloudflare_zone.site.zone_id
+  name    = local.domain
+  type    = "CNAME"
+  content = cloudflare_pages_project.site.subdomain # open-exposure.pages.dev
+  proxied = true
+  ttl     = 1 # 1 = automatic
 }
