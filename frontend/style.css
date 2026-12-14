@@ -111,6 +111,32 @@ label {
   border-radius: 0 0 6px 6px;
 }
 
+/* 2D / 3D switch, top right under the zoom buttons. The active side is filled in. */
+#dimensions {
+  position: absolute;
+  top: 110px;
+  right: 10px;
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden; /* round the outer corners of the two buttons */
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+#dimensions button {
+  width: 44px;
+  height: 36px;
+  border: none;
+  background: white;
+  color: #1b2430;
+  font: 600 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#dimensions button.active {
+  background: #00adff;
+  color: white;
+}
+
 /* Small colour chip next to each layer name / legend entry */
 .chip,
 .legend span {

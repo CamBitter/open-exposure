@@ -81,15 +81,14 @@ const map = new maplibregl.Map({
   center: REGIONS[state.region].center,
   zoom: REGIONS[state.region].zoom,
   hash: true, // keep the map position in the URL, so a view can be bookmarked
-  maxPitch: 85, // allow tilting nearly to the horizon (default 60)
+  maxPitch: 0, // start in 2D: camera points straight down (setDimension unlocks tilting)
 });
 map.addControl(new maplibregl.NavigationControl());
 map.addControl(new maplibregl.ScaleControl());
-map.addControl(new maplibregl.TerrainControl({ source: "terrain", exaggeration: 1 })); // 3D on/off button
 
 // Add our layers on top of whatever basemap is loaded. Runs again after every basemap switch.
 function addOverlays() {
-  // Elevation tiles for 3D (free, 10 m in the US). TerrainControl bends the map over this.
+  // Elevation tiles for 3D (free, 10 m in the US). setDimension turns it on and off.
   map.addSource("terrain", { type: "raster-dem", url: "https://tiles.mapterhorn.com/tilejson.json" });
   if (state.terrain) map.setTerrain(state.terrain);
 
@@ -189,6 +188,34 @@ function startOrbit() {
 // Stop circling as soon as the user grabs, scrolls or touches the map.
 for (const event of ["mousedown", "wheel", "touchstart"]) {
   map.on(event, () => (orbiting = false));
+}
+
+// ---- 2D / 3D switch (top right) ----
+
+const dimensionButtons = document.querySelectorAll("#dimensions button");
+
+function setDimension(is3d) {
+  if (is3d) {
+    map.setTerrain({ source: "terrain", exaggeration: 1 }); // bend the map over the elevation
+    map.setMaxPitch(85); // allow tilting nearly to the horizon
+    map.easeTo({ pitch: 60, duration: 1000 }); // tilt the camera over one second
+  } else {
+    orbiting = false;
+    map.setTerrain(null); // flat map
+    map.easeTo({ pitch: 0, duration: 1000 }); // back to looking straight down
+    // Once level, lock tilting so dragging can't angle the camera in 2D.
+    // (Skip if the user switched back to 3D before the animation finished.)
+    map.once("moveend", () => {
+      if (!map.getTerrain()) map.setMaxPitch(0);
+    });
+  }
+  for (const button of dimensionButtons) {
+    button.classList.toggle("active", (button.dataset.dimension === "3d") === is3d);
+  }
+}
+
+for (const button of dimensionButtons) {
+  button.addEventListener("click", () => setDimension(button.dataset.dimension === "3d"));
 }
 
 // ---- Search (OpenStreetMap's free Nominatim geocoder) ----
