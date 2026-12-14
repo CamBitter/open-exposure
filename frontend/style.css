@@ -159,3 +159,71 @@ label {
   gap: 8px;
   margin-bottom: 4px;
 }
+
+/* "About & safety": a button that looks like a link. */
+.link {
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #0077b3;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Welcome pop-up. <dialog> centres itself; ::backdrop is the dimmed layer behind it. */
+#welcome {
+  max-width: 520px;
+  width: calc(100% - 40px);
+  padding: 0; /* padding goes on the children, so a click on the dialog itself = backdrop */
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  color: #1b2430;
+}
+
+#welcome > * {
+  margin: 0;
+  padding: 0 24px 16px;
+}
+
+#welcome h2 {
+  padding-top: 22px;
+  font-size: 20px;
+  color: #1b2430;
+}
+
+#welcome::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+#welcome .caution {
+  margin: 0 24px 16px;
+  padding: 12px 14px;
+  border-left: 4px solid #d1242f;
+  border-radius: 6px;
+  background: #fff0f0;
+  line-height: 1.45;
+}
+
+#welcome .caution strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #a40e26;
+}
+
+#welcome form {
+  text-align: right;
+}
+
+#welcome form button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #00adff;
+  color: white;
+  font: 600 15px system-ui, sans-serif;
+  cursor: pointer;
+}
