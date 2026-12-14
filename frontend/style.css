@@ -90,8 +90,8 @@ label {
 }
 
 #basemaps button {
-  width: 72px;
-  height: 72px;
+  width: 86px;
+  height: 86px;
   padding: 0;
   border: 2px solid white;
   border-radius: 8px;
@@ -105,16 +105,16 @@ label {
 #basemaps span {
   width: 100%;
   padding: 2px 0;
-  font-size: 12px;
+  font-size: 14px;
   color: white;
   background: rgba(0, 0, 0, 0.55);
   border-radius: 0 0 6px 6px;
 }
 
-/* 2D / 3D switch, top right under the zoom buttons. The active side is filled in. */
+/* 2D / 3D switch, top right above the zoom buttons. The active side is filled in. */
 #dimensions {
   position: absolute;
-  top: 110px;
+  top: 10px;
   right: 10px;
   display: flex;
   border-radius: 8px;
@@ -123,18 +123,32 @@ label {
 }
 
 #dimensions button {
-  width: 44px;
-  height: 36px;
+  width: 57px;
+  height: 47px;
   border: none;
   background: white;
   color: #1b2430;
-  font: 600 14px system-ui, sans-serif;
+  font: 600 18px system-ui, sans-serif;
   cursor: pointer;
 }
 
 #dimensions button.active {
   background: #00adff;
   color: white;
+}
+
+/* MapLibre's zoom + compass buttons: 30% bigger (29 -> 38 px), moved down below the 2D/3D switch. */
+.maplibregl-ctrl-top-right {
+  top: 57px; /* 2D/3D switch: 10px from the top + 47px tall */
+}
+
+.maplibregl-ctrl-group button {
+  width: 38px;
+  height: 38px;
+}
+
+.maplibregl-ctrl button .maplibregl-ctrl-icon {
+  background-size: 100%; /* scale the icon with the button */
 }
 
 /* Small colour chip next to each layer name / legend entry */
@@ -173,34 +187,8 @@ label {
   cursor: pointer;
 }
 
-/* Welcome pop-up. <dialog> centres itself; ::backdrop is the dimmed layer behind it. */
-#welcome {
-  max-width: 520px;
-  width: calc(100% - 40px);
-  padding: 0; /* padding goes on the children, so a click on the dialog itself = backdrop */
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-  color: #1b2430;
-}
-
-#welcome > * {
-  margin: 0;
-  padding: 0 24px 16px;
-}
-
-#welcome h2 {
-  padding-top: 22px;
-  font-size: 20px;
-  color: #1b2430;
-}
-
-#welcome::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-#welcome .caution {
-  margin: 0 24px 16px;
+/* Red safety box (last step of the pop-up). */
+.caution {
   padding: 12px 14px;
   border-left: 4px solid #d1242f;
   border-radius: 6px;
@@ -208,22 +196,236 @@ label {
   line-height: 1.45;
 }
 
-#welcome .caution strong {
+.caution strong {
   display: block;
   margin-bottom: 4px;
   color: #a40e26;
 }
 
-#welcome form {
-  text-align: right;
+/* Sidebar links: "About & safety" and "How it works" side by side. */
+.links {
+  display: flex;
+  gap: 14px;
 }
 
-#welcome form button {
-  padding: 10px 18px;
+/* ---- "How it works" pop-up ---- */
+#how {
+  max-width: 860px;
+  width: calc(100% - 32px);
+  padding: 0;
   border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  color: #1b2430;
+}
+
+#how::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#how .close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+#how-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.how-body {
+  padding: 16px 24px 4px;
+  min-height: 170px; /* keep the buttons from jumping between steps */
+}
+
+#how-title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #1b2430;
+}
+
+#how-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+#how-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+}
+
+.note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #5a6472;
+}
+
+.how-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 24px 18px;
+}
+
+.how-nav > button {
+  min-width: 84px;
+  padding: 10px 16px;
+  border: 1px solid #c9d3d8;
   border-radius: 8px;
-  background: #00adff;
-  color: white;
+  background: white;
   font: 600 15px system-ui, sans-serif;
   cursor: pointer;
+}
+
+.how-nav > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.how-nav > button.primary {
+  border-color: #00adff;
+  background: #00adff;
+  color: white;
+}
+
+#how-dots {
+  display: flex;
+  gap: 6px;
+}
+
+#how-dots button {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: #e6ecf0;
+  color: #5a6472;
+  font: 600 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#how-dots button.active {
+  background: #1b2430;
+  color: white;
+}
+
+/* Scene layers: hidden until their step is shown, then fade in. */
+#how-scene [data-steps] {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+#how-scene [data-steps].on {
+  opacity: 1;
+}
+
+#how-scene text {
+  font: 600 14px system-ui, sans-serif;
+  fill: #1b2430;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 4px;
+}
+
+#how-scene .far {
+  fill: #c9d7e2; /* paler range behind, for depth */
+}
+
+#how-legend[hidden] {
+  display: none;
+}
+
+#how-scene .grid circle {
+  fill: #1b2430;
+}
+
+#how-scene .trees {
+  fill: #2f6b3a;
+}
+
+#how-scene .ground polyline,
+#how-scene .ates polyline {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+#how-scene .wind path {
+  fill: none;
+  stroke: #5a7fa3;
+  stroke-width: 3;
+  stroke-dasharray: 14 10;
+  marker-end: url(#how-arrow);
+  animation: how-flow 1.2s linear infinite;
+}
+
+#how-scene .snow path {
+  fill: white;
+  stroke: #cfe0ee;
+}
+
+#how-scene .pra path {
+  fill: #ff1493;
+  fill-opacity: 0.75;
+  animation: how-pulse 1.6s ease-in-out infinite;
+}
+
+#how-scene .alpha line {
+  stroke: #1b2430;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+
+#how-scene .alpha line.rare {
+  stroke: #7d2ea8;
+}
+
+#how-scene text.rare {
+  fill: #7d2ea8;
+}
+
+#how-scene .flow path {
+  fill: none;
+  stroke: #e0352b;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 14;
+  animation: how-flow 0.9s linear infinite;
+}
+
+#how-scene .flow .rare {
+  stroke: #7d2ea8;
+  stroke-width: 4;
+}
+
+@keyframes how-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes how-pulse {
+  50% {
+    fill-opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #how-scene * {
+    animation: none !important;
+  }
 }

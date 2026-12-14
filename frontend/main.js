@@ -2,6 +2,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import "./style.css";
+import "./how-it-works.js";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 // Dev: Vite serves local tiles. Prod: use tiles from R2 bucket
@@ -145,22 +146,6 @@ document.getElementById("opacity").addEventListener("input", (e) => {
   state.opacity = Number(e.target.value);
   for (const layer of LAYERS) map.setPaintProperty(layer.id, "raster-opacity", state.opacity);
 });
-
-// ---- Welcome + safety pop-up (first visit only) ----
-
-const welcome = document.getElementById("welcome");
-
-// localStorage = a small per-site store the browser keeps between visits.
-// Rename the key if the warning text changes a lot, so everyone sees it once more.
-if (!localStorage.getItem("welcome-seen")) welcome.showModal();
-welcome.addEventListener("close", () => localStorage.setItem("welcome-seen", "yes"));
-
-// A click lands on the <dialog> itself only outside its content box, i.e. on the dimmed backdrop.
-welcome.addEventListener("click", (e) => {
-  if (e.target === welcome) welcome.close();
-});
-
-document.getElementById("about").addEventListener("click", () => welcome.showModal());
 
 // ---- Basemap switcher (bottom right): one square for each basemap that isn't showing ----
 
